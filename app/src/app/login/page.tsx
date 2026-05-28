@@ -22,7 +22,7 @@ export default function LoginPage() {
         boxShadow: 'var(--shadow-xl)',
       }}>
         <h1 style={{ fontFamily: 'var(--font-serif)', marginBottom: 8 }}>
-          yttoo<span style={{ color: 'var(--color-accent-warm)' }}>.</span>studio
+          murmur-eeoo<span style={{ color: 'var(--color-accent-warm)' }}>.</span>studio
         </h1>
         <p style={{ color: 'var(--color-text-secondary)', marginBottom: 40, fontSize: '0.9rem' }}>
           管理員後台登入

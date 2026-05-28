@@ -66,7 +66,8 @@ const COUNTRY_CODE_MAP: Record<string, string> = {
 export function WorldMap({ visitedCountries, selectedCountry, onCountrySelect, children }: WorldMapProps) {
   const { t, locale } = useI18n()
   const [tooltipData, setTooltipData] = useState<{
-    country: VisitedCountryData
+    country?: VisitedCountryData
+    city?: City
     x: number
     y: number
   } | null>(null)
@@ -179,7 +180,22 @@ export function WorldMap({ visitedCountries, selectedCountry, onCountrySelect, c
               {/* City markers for visited countries */}
               {visitedCountries.map(vc =>
                 (vc.cities as City[]).filter(c => c.lat && c.lng).map((city, i) => (
-                  <Marker key={`${vc.id}-${i}`} coordinates={[city.lng!, city.lat!]}>
+                  <Marker 
+                    key={`${vc.id}-${i}`} 
+                    coordinates={[city.lng!, city.lat!]}
+                    className="map-marker-group"
+                    onMouseEnter={(evt) => {
+                      const svgRect = (evt.target as Element).closest('svg')?.getBoundingClientRect()
+                      if (svgRect) {
+                        setTooltipData({
+                          city: city,
+                          x: evt.clientX - svgRect.left,
+                          y: evt.clientY - svgRect.top,
+                        })
+                      }
+                    }}
+                    onMouseLeave={() => setTooltipData(null)}
+                  >
                     {/* Pulse ring */}
                     <circle
                       r={6}
@@ -210,7 +226,7 @@ export function WorldMap({ visitedCountries, selectedCountry, onCountrySelect, c
           </ComposableMap>
 
           {/* Tooltip */}
-          {tooltipData && (
+          {tooltipData && tooltipData.country && (
             <div
               className="country-tooltip"
               style={{
@@ -231,6 +247,28 @@ export function WorldMap({ visitedCountries, selectedCountry, onCountrySelect, c
                       {locale === 'en' ? c.nameEn : c.name}
                     </span>
                   ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* City Tooltip */}
+          {tooltipData && tooltipData.city && (
+            <div
+              className="country-tooltip"
+              style={{
+                left: tooltipData.x,
+                top: tooltipData.y,
+              }}
+            >
+              <div className="country-tooltip-name">
+                {locale === 'zh' || locale === 'ja' || locale === 'ko'
+                  ? tooltipData.city.name
+                  : tooltipData.city.nameEn}
+              </div>
+              {tooltipData.city.landmark && (
+                <div className="country-tooltip-cities">
+                  <span>📍 {tooltipData.city.landmark}</span>
                 </div>
               )}
             </div>

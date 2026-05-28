@@ -5,12 +5,12 @@ import { Sidebar } from '@/components/Sidebar'
 
 export const metadata: Metadata = {
   title: {
-    default: 'yttoo.studio',
-    template: '%s | yttoo.studio',
+    default: 'murmur-eeoo.studio',
+    template: '%s | murmur-eeoo.studio',
   },
-  description: '攝影・旅遊・生活記錄 — yttoo.studio 個人作品集',
+  description: '攝影・旅遊・生活記錄 — murmur-eeoo.studio 個人作品集',
   openGraph: {
-    title: 'yttoo.studio',
+    title: 'murmur-eeoo.studio',
     description: '攝影・旅遊・生活記錄',
     type: 'website',
   },
