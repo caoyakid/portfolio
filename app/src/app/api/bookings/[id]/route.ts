@@ -4,17 +4,22 @@ import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { Resend } from 'resend'
 
-const resend = new Resend(process.env.RESEND_API_KEY)
+function getResend() {
+  return new Resend(process.env.RESEND_API_KEY)
+}
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'your-email@example.com'
 
 // PATCH /api/bookings/[id] — admin updates booking status
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
   const session = await getServerSession(authOptions)
   if (!(session?.user as any)?.isAdmin) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const { id } = params
+  const { id } = await params
   const body = await req.json()
   const { status, meetingDetails } = body
 
@@ -42,7 +47,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       const timeStr = `${booking.timeSlot.startTime} - ${booking.timeSlot.endTime}`
       
       // 同時寄給使用者並 CC 給你
-      await resend.emails.send({
+      await getResend().emails.send({
         from: 'murmur-eeoo.studio <onboarding@resend.dev>', // 請替換成你驗證過的網域
         to: [booking.email],
         cc: [ADMIN_EMAIL],

@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { Resend } from 'resend'
 
-const resend = new Resend(process.env.RESEND_API_KEY)
+function getResend() {
+  return new Resend(process.env.RESEND_API_KEY)
+}
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'your-email@example.com'
 
 // POST /api/bookings — visitor submits booking
@@ -39,6 +41,7 @@ export async function POST(req: NextRequest) {
   })
 
   try {
+    const resend = getResend()
     // 1. 寄給使用者的確認收件通知
     await resend.emails.send({
       // 注意：若是 Resend 免費方案且未驗證網域，from 只能用 onboarding@resend.dev，且 to 只能填自己。
