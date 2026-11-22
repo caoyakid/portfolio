@@ -5,6 +5,11 @@ import { prisma } from './prisma'
 
 export const authOptions: NextAuthOptions = {
   adapter: PrismaAdapter(prisma) as any,
+  session: {
+    strategy: 'database',
+    maxAge: 365 * 24 * 60 * 60, // 365 days
+    updateAge: 24 * 60 * 60, // refresh expiry once per day on active visits
+  },
   providers: [
     GoogleProvider({
       clientId: process.env.GOOGLE_CLIENT_ID!,

@@ -20,8 +20,11 @@
     "@tiptap/extension-link": "^3.22.3",
     "@tiptap/react": "^3.22.3",
     "@tiptap/starter-kit": "^3.22.3",
+    "@types/three": "^0.187.0",
+    "@types/topojson-client": "^3.1.5",
     "date-fns": "^4.1.0",
     "framer-motion": "^12.38.0",
+    "lucide-react": "^1.77.0",
     "next": "16.2.3",
     "next-auth": "^4.24.13",
     "prisma": "^6.19.3",
@@ -30,7 +33,10 @@
     "react-player": "^3.4.0",
     "react-simple-maps": "^3.0.0",
     "resend": "^6.11.0",
-    "tiptap": "^1.32.2"
+    "three": "^0.187.0",
+    "tiptap": "^1.32.2",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
