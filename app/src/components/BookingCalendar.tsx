@@ -22,7 +22,7 @@ export function BookingCalendar({ onSuccess }: BookingFormProps) {
   const [selectedSlot, setSelectedSlot] = useState<TimeSlot | null>(null)
   const [currentMonth, setCurrentMonth] = useState(new Date())
   const [showForm, setShowForm] = useState(false)
-  const [formData, setFormData] = useState({ name: '', email: '', reason: '' })
+  const [formData, setFormData] = useState({ name: '', email: '', reason: '', rating: 5, review: '' })
   const [submitting, setSubmitting] = useState(false)
   const [success, setSuccess] = useState(false)
   const [error, setError] = useState('')
@@ -82,7 +82,7 @@ export function BookingCalendar({ onSuccess }: BookingFormProps) {
 
       setSuccess(true)
       setShowForm(false)
-      setFormData({ name: '', email: '', reason: '' })
+      setFormData({ name: '', email: '', reason: '', rating: 5, review: '' })
       fetchSlots()
       onSuccess?.()
     } catch (e: any) {
@@ -263,6 +263,37 @@ export function BookingCalendar({ onSuccess }: BookingFormProps) {
                   required
                   value={formData.reason}
                   onChange={e => setFormData(p => ({ ...p, reason: e.target.value }))}
+                />
+              </div>
+              <div className="form-group">
+                <label className="form-label">{t('home.booking.rating')}</label>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setFormData(p => ({ ...p, rating: star }))}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        cursor: 'pointer',
+                        fontSize: '1.75rem',
+                        color: star <= formData.rating ? '#F59E0B' : '#E5E7EB',
+                        padding: 0,
+                      }}
+                    >
+                      ★
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="form-group">
+                <label className="form-label" htmlFor="booking-review">{t('home.booking.review')}</label>
+                <textarea
+                  id="booking-review"
+                  className="form-textarea"
+                  value={formData.review}
+                  onChange={e => setFormData(p => ({ ...p, review: e.target.value }))}
                 />
               </div>
               <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>

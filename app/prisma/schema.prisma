@@ -146,6 +146,9 @@ model Booking {
   name       String
   email      String
   reason     String   @db.Text
+  rating     Int?
+  review     String?  @db.Text
+  meetingDetails String? @db.Text
   timeSlotId String
   status     String   @default("pending") // "pending" | "confirmed" | "rejected"
   timeSlot   TimeSlot @relation(fields: [timeSlotId], references: [id])
