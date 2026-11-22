@@ -1,17 +1,18 @@
 import type { Metadata } from 'next'
 import './globals.css'
+import './world-stage.css'
 import { Providers } from '@/components/Providers'
-import { Sidebar } from '@/components/Sidebar'
+import { SubpageBackPill } from '@/components/hud/SubpageBackPill'
 
 export const metadata: Metadata = {
   title: {
     default: 'murmur-eeoo.studio',
     template: '%s | murmur-eeoo.studio',
   },
-  description: '攝影・旅遊・生活記錄 — murmur-eeoo.studio 個人作品集',
+  description: '3D 世界足跡・旅遊・體驗・文章・書影記錄 — murmur-eeoo.studio',
   openGraph: {
     title: 'murmur-eeoo.studio',
-    description: '攝影・旅遊・生活記錄',
+    description: '3D 世界足跡・旅遊・體驗・文章・書影記錄',
     type: 'website',
   },
 }
@@ -29,14 +30,8 @@ export default function RootLayout({
       </head>
       <body>
         <Providers>
-          <div className="layout">
-            <div className="layout-sidebar">
-              <Sidebar />
-            </div>
-            <main className="layout-main">
-              {children}
-            </main>
-          </div>
+          <SubpageBackPill />
+          <main className="app-canvas-root">{children}</main>
         </Providers>
       </body>
     </html>
