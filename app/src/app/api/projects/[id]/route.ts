@@ -8,10 +8,19 @@ export async function GET(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const session = await getServerSession(authOptions)
+  const isAdmin = (session?.user as any)?.isAdmin === true
+
   const { id } = await params
   const project = await prisma.project.findUnique({
     where: { id },
-    include: { category: true, posts: true },
+    include: {
+      category: true,
+      posts: {
+        where: isAdmin ? {} : { status: 'public' },
+        orderBy: { createdAt: 'desc' },
+      },
+    },
   })
 
   if (!project) {
@@ -33,7 +42,21 @@ export async function PUT(
 
   const { id } = await params
   const body = await req.json()
-  const { title, titleEn, description, status, year, startDate, endDate, coverUrl, categoryId, sortOrder } = body
+  const {
+    title,
+    titleEn,
+    description,
+    content,
+    kind,
+    scale,
+    status,
+    year,
+    startDate,
+    endDate,
+    coverUrl,
+    categoryId,
+    sortOrder,
+  } = body
 
   const project = await prisma.project.update({
     where: { id },
@@ -41,14 +64,18 @@ export async function PUT(
       ...(title !== undefined && { title }),
       ...(titleEn !== undefined && { titleEn }),
       ...(description !== undefined && { description }),
+      ...(content !== undefined && { content }),
+      ...(kind !== undefined && { kind }),
+      ...(scale !== undefined && { scale }),
       ...(status !== undefined && { status }),
-      ...(year !== undefined && { year }),
+      ...(year !== undefined && { year: parseInt(String(year)) }),
       ...(startDate !== undefined && { startDate: startDate ? new Date(startDate) : null }),
       ...(endDate !== undefined && { endDate: endDate ? new Date(endDate) : null }),
       ...(coverUrl !== undefined && { coverUrl }),
       ...(categoryId !== undefined && { categoryId: categoryId || null }),
       ...(sortOrder !== undefined && { sortOrder }),
     },
+    include: { category: true, posts: true },
   })
 
   return NextResponse.json(project)
