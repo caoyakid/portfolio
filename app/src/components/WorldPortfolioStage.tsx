@@ -136,6 +136,7 @@ export function WorldPortfolioStage() {
         focusTarget={focusTarget}
         paused={isAnyModalOpen}
         onSelectCountry={(country) => setModal({ type: 'country', countryCode: country.countryCode })}
+        onSelectHome={() => setModal({ type: 'life' })}
       />
 
       {/* Subtle top-center atmospheric title hint */}

@@ -14,9 +14,11 @@ interface Globe3DProps {
   focusTarget?: { lat: number; lng: number; ts: number } | null
   paused?: boolean
   onSelectCountry: (country: VisitedCountryItem) => void
+  onSelectHome?: () => void
 }
 
 const GLOBE_RADIUS = 1.48
+const TAIWAN_HOME = { lat: 23.6978, lng: 120.9605 }
 
 function latLngToVector3(lat: number, lng: number, radius: number): THREE.Vector3 {
   const phi = ((lng + 180) * Math.PI) / 180
@@ -118,7 +120,14 @@ function buildGlobeTexture(countries: VisitedCountryItem[]): THREE.CanvasTexture
       }
     }
 
-    if (visited) {
+    if (numericId === '158') {
+      // Taiwan (Home) — warm sunlit honey-peach highlight
+      ctx.fillStyle = visited?.color || '#f0be86'
+      ctx.fill()
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)'
+      ctx.lineWidth = 2.6
+      ctx.stroke()
+    } else if (visited) {
       ctx.fillStyle = visited.color || '#E8A598'
       ctx.fill()
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)'
@@ -169,16 +178,21 @@ export function Globe3D({
   focusTarget,
   paused = false,
   onSelectCountry,
+  onSelectHome,
 }: Globe3DProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [hovered, setHovered] = useState<{
-    country: VisitedCountryItem
+    kind: 'country' | 'home'
+    country?: VisitedCountryItem
     x: number
     y: number
   } | null>(null)
 
   const onSelectRef = useRef(onSelectCountry)
   onSelectRef.current = onSelectCountry
+
+  const onSelectHomeRef = useRef(onSelectHome)
+  onSelectHomeRef.current = onSelectHome
 
   const pausedRef = useRef(paused)
   pausedRef.current = paused
@@ -192,6 +206,7 @@ export function Globe3D({
     pinGroup: THREE.Group
     hitTargets: THREE.Object3D[]
     pinVisuals: Map<string, { group: THREE.Group; halo: THREE.Mesh; baseScale: number }>
+    smokePuffs: THREE.Mesh[]
     flyTarget: THREE.Vector3 | null
   } | null>(null)
 
@@ -286,6 +301,7 @@ export function Globe3D({
       pinGroup,
       hitTargets: [] as THREE.Object3D[],
       pinVisuals: new Map<string, { group: THREE.Group; halo: THREE.Mesh; baseScale: number }>(),
+      smokePuffs: [] as THREE.Mesh[],
       flyTarget: null as THREE.Vector3 | null,
     }
     sceneRefs.current = refs
@@ -303,7 +319,11 @@ export function Globe3D({
     let downY = 0
     let hoveredCode: string | null = null
 
-    const getHitCountry = (clientX: number, clientY: number): VisitedCountryItem | null => {
+    type HitResult =
+      | { kind: 'home'; country?: VisitedCountryItem }
+      | { kind: 'country'; country: VisitedCountryItem }
+
+    const getHitTarget = (clientX: number, clientY: number): HitResult | null => {
       const rect = renderer.domElement.getBoundingClientRect()
       pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1
       pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1
@@ -312,14 +332,19 @@ export function Globe3D({
       const hits = raycaster.intersectObjects(refs.hitTargets, false)
       if (hits.length === 0) return null
 
-      // Ensure the hit pin is on the front-facing hemisphere of the globe
+      // Ensure the hit marker is on the front-facing hemisphere of the globe
       for (const hit of hits) {
         const pinWorldPos = new THREE.Vector3()
         hit.object.getWorldPosition(pinWorldPos)
         const toCam = camera.position.clone().sub(pinWorldPos).normalize()
         const normal = pinWorldPos.clone().normalize()
         if (normal.dot(toCam) > 0.05) {
-          return (hit.object.userData?.country as VisitedCountryItem) || null
+          if (hit.object.userData?.isHome) {
+            return { kind: 'home', country: hit.object.userData?.country }
+          }
+          if (hit.object.userData?.country) {
+            return { kind: 'country', country: hit.object.userData.country as VisitedCountryItem }
+          }
         }
       }
       return null
@@ -339,11 +364,11 @@ export function Globe3D({
         }
         return
       }
-      const hit = getHitCountry(e.clientX, e.clientY)
+      const hit = getHitTarget(e.clientX, e.clientY)
       if (hit) {
-        hoveredCode = hit.countryCode
+        hoveredCode = hit.kind === 'home' ? '__HOME__' : hit.country.countryCode
         renderer.domElement.style.cursor = 'pointer'
-        setHovered({ country: hit, x: e.clientX, y: e.clientY })
+        setHovered({ kind: hit.kind, country: hit.country, x: e.clientX, y: e.clientY })
       } else {
         if (hoveredCode !== null) {
           hoveredCode = null
@@ -357,12 +382,21 @@ export function Globe3D({
       if (pausedRef.current) return
       const dist = Math.hypot(e.clientX - downX, e.clientY - downY)
       if (dist > 6) return // ignore drags
-      const hit = getHitCountry(e.clientX, e.clientY)
+      const hit = getHitTarget(e.clientX, e.clientY)
       if (hit) {
         const targetDist = Math.min(camera.position.length(), 3.6)
-        refs.flyTarget = latLngToVector3(hit.lat, hit.lng, targetDist)
         setHovered(null)
-        onSelectRef.current(hit)
+        if (hit.kind === 'home') {
+          refs.flyTarget = latLngToVector3(TAIWAN_HOME.lat, TAIWAN_HOME.lng, targetDist)
+          if (hit.country) {
+            onSelectRef.current(hit.country)
+          } else {
+            onSelectHomeRef.current?.()
+          }
+        } else {
+          refs.flyTarget = latLngToVector3(hit.country.lat, hit.country.lng, targetDist)
+          onSelectRef.current(hit.country)
+        }
       }
     }
 
@@ -428,6 +462,19 @@ export function Globe3D({
         }
       })
 
+      // Gentle rising chimney smoke puffs on the Taiwan Home cottage
+      if (!prefersReducedMotion && refs.smokePuffs.length > 0) {
+        refs.smokePuffs.forEach((puff, idx) => {
+          const cycle = (elapsed * 0.45 + idx * 0.5) % 1
+          puff.position.y = 0.088 + cycle * 0.055
+          puff.position.x = 0.015 + Math.sin(elapsed * 1.8 + idx) * 0.005
+          const s = 0.65 + cycle * 0.9
+          puff.scale.setScalar(s)
+          const m = puff.material as THREE.MeshBasicMaterial
+          m.opacity = Math.sin(cycle * Math.PI) * 0.65
+        })
+      }
+
       controls.update()
       renderer.render(scene, camera)
     }
@@ -475,6 +522,7 @@ export function Globe3D({
     }
     refs.hitTargets = []
     refs.pinVisuals.clear()
+    refs.smokePuffs = []
 
     // Shared geometries for sleek tactile pins
     const stemGeo = new THREE.CylinderGeometry(0.0045, 0.002, 0.082, 10)
@@ -486,7 +534,118 @@ export function Globe3D({
 
     const up = new THREE.Vector3(0, 1, 0)
 
+    // ===== TAIWAN COZY 3D HOME COTTAGE =====
+    {
+      const twCountry = countries.find((c) => c.countryCode.toUpperCase() === 'TW')
+      const homeSurfacePos = latLngToVector3(TAIWAN_HOME.lat, TAIWAN_HOME.lng, GLOBE_RADIUS + 0.002)
+      const homeNormal = homeSurfacePos.clone().normalize()
+
+      const homeWrapper = new THREE.Group()
+      homeWrapper.position.copy(homeSurfacePos)
+      homeWrapper.quaternion.setFromUnitVectors(up, homeNormal)
+
+      // Warm golden ground glow ring
+      const homeHaloGeo = new THREE.RingGeometry(0.034, 0.054, 28)
+      const homeHaloMat = new THREE.MeshBasicMaterial({
+        color: '#f2b84b',
+        transparent: true,
+        opacity: 0.62,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      })
+      const homeHalo = new THREE.Mesh(homeHaloGeo, homeHaloMat)
+      homeHalo.rotation.x = -Math.PI / 2
+      homeHalo.position.y = 0.002
+      homeWrapper.add(homeHalo)
+
+      // Cozy cream stone foundation / lawn pad
+      const baseMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.038, 0.043, 0.008, 18),
+        new THREE.MeshStandardMaterial({ color: '#c4d8b5', roughness: 0.85 })
+      )
+      baseMesh.position.y = 0.004
+      homeWrapper.add(baseMesh)
+
+      // Warm cream plaster cottage walls
+      const wallMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.052, 0.038, 0.046),
+        new THREE.MeshStandardMaterial({ color: '#fff9ef', roughness: 0.55, metalness: 0.02 })
+      )
+      wallMesh.position.y = 0.027
+      homeWrapper.add(wallMesh)
+
+      // Pitched warm terracotta roof
+      const roofMesh = new THREE.Mesh(
+        new THREE.ConeGeometry(0.048, 0.036, 4),
+        new THREE.MeshStandardMaterial({ color: '#d96b52', roughness: 0.42, metalness: 0.04 })
+      )
+      roofMesh.rotation.y = Math.PI / 4
+      roofMesh.position.y = 0.063
+      homeWrapper.add(roofMesh)
+
+      // Tiny terracotta chimney
+      const chimneyMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.011, 0.024, 0.011),
+        new THREE.MeshStandardMaterial({ color: '#bf6b56', roughness: 0.6 })
+      )
+      chimneyMesh.position.set(0.015, 0.072, -0.006)
+      homeWrapper.add(chimneyMesh)
+
+      // Soft rising smoke puffs from chimney
+      const puffGeo = new THREE.SphereGeometry(0.0075, 10, 10)
+      for (let i = 0; i < 2; i++) {
+        const puffMat = new THREE.MeshBasicMaterial({
+          color: '#ffffff',
+          transparent: true,
+          opacity: 0.5,
+          depthWrite: false,
+        })
+        const puff = new THREE.Mesh(puffGeo, puffMat)
+        puff.position.set(0.015, 0.092 + i * 0.022, -0.006)
+        homeWrapper.add(puff)
+        refs.smokePuffs.push(puff)
+      }
+
+      // Wooden front door
+      const doorMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.013, 0.021, 0.004),
+        new THREE.MeshStandardMaterial({ color: '#8f5d3f', roughness: 0.7 })
+      )
+      doorMesh.position.set(-0.008, 0.019, 0.0235)
+      homeWrapper.add(doorMesh)
+
+      // Warm glowing home windows (front & side)
+      const windowMat = new THREE.MeshStandardMaterial({
+        color: '#ffe394',
+        emissive: '#f5b841',
+        emissiveIntensity: 0.85,
+        roughness: 0.2,
+      })
+      const frontWindow = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 0.004), windowMat)
+      frontWindow.position.set(0.011, 0.027, 0.0235)
+      homeWrapper.add(frontWindow)
+
+      const sideWindow = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.013, 0.013), windowMat)
+      sideWindow.position.set(0.0265, 0.027, 0)
+      homeWrapper.add(sideWindow)
+
+      const backWindow = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.012, 0.004), windowMat)
+      backWindow.position.set(0, 0.027, -0.0235)
+      homeWrapper.add(backWindow)
+
+      // Generous raycast hit target for Taiwan Home
+      const homeHit = new THREE.Mesh(hitGeo, hitMat)
+      homeHit.position.y = 0.045
+      homeHit.userData = { isHome: true, country: twCountry }
+      homeWrapper.add(homeHit)
+      refs.hitTargets.push(homeHit)
+
+      refs.pinGroup.add(homeWrapper)
+      refs.pinVisuals.set('__HOME__', { group: homeWrapper, halo: homeHalo, baseScale: 1.08 })
+    }
+
     for (const country of countries) {
+      if (country.countryCode.toUpperCase() === 'TW') continue
       const hasPosts = (country.posts?.length || 0) > 0
       const surfacePos = latLngToVector3(country.lat, country.lng, GLOBE_RADIUS + 0.002)
       const normal = surfacePos.clone().normalize()
@@ -587,13 +746,23 @@ export function Globe3D({
           role="status"
           aria-live="polite"
         >
-          <span className="globe-tooltip-flag">{getCountryFlag(hovered.country.countryCode)}</span>
-          <span className="globe-tooltip-name">{hovered.country.name}</span>
-          <span className="globe-tooltip-meta">
-            {hovered.country.trips.length > 0 ? `${hovered.country.trips.length} 趟` : ''}
-            {hovered.country.trips.length > 0 && hovered.country.posts.length > 0 ? ' · ' : ''}
-            {hovered.country.posts.length > 0 ? `${hovered.country.posts.length} 篇文` : ''}
-          </span>
+          {hovered.kind === 'home' ? (
+            <>
+              <span className="globe-tooltip-flag">🏠</span>
+              <span className="globe-tooltip-name">台灣</span>
+              <span className="globe-tooltip-meta">Home</span>
+            </>
+          ) : hovered.country ? (
+            <>
+              <span className="globe-tooltip-flag">{getCountryFlag(hovered.country.countryCode)}</span>
+              <span className="globe-tooltip-name">{hovered.country.name}</span>
+              <span className="globe-tooltip-meta">
+                {hovered.country.trips.length > 0 ? `${hovered.country.trips.length} 趟` : ''}
+                {hovered.country.trips.length > 0 && hovered.country.posts.length > 0 ? ' · ' : ''}
+                {hovered.country.posts.length > 0 ? `${hovered.country.posts.length} 篇文` : ''}
+              </span>
+            </>
+          ) : null}
         </div>
       )}
     </div>
