@@ -9,7 +9,7 @@ const NEW_MEDIA_ITEMS = [
 
   // New 2026 series
   { type: 'series', year: 2026, title: '亞森羅蘋S4', creator: null },
-  { type: 'series', year: 2026, title: '黃泉使者', creator: null },
+  { type: 'series', year: 2026, title: '黃泉使者', creator: '動漫' },
 
   // Synced from existing "動漫" post (counted under series)
   { type: 'series', year: 2025, title: '我獨自升級', creator: '動漫' },
