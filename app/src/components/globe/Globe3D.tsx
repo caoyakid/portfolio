@@ -121,11 +121,11 @@ function buildGlobeTexture(countries: VisitedCountryItem[]): THREE.CanvasTexture
     }
 
     if (numericId === '158') {
-      // Taiwan (Home) — warm sunlit honey-peach highlight
-      ctx.fillStyle = visited?.color || '#f0be86'
+      // Taiwan (Home) — warm sunlit honey-peach highlight with crisp visible island silhouette
+      ctx.fillStyle = visited?.color || '#eba76a'
       ctx.fill()
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)'
-      ctx.lineWidth = 2.6
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)'
+      ctx.lineWidth = 1.8
       ctx.stroke()
     } else if (visited) {
       ctx.fillStyle = visited.color || '#E8A598'
@@ -544,12 +544,12 @@ export function Globe3D({
       homeWrapper.position.copy(homeSurfacePos)
       homeWrapper.quaternion.setFromUnitVectors(up, homeNormal)
 
-      // Warm golden ground glow ring
-      const homeHaloGeo = new THREE.RingGeometry(0.034, 0.054, 28)
+      // Delicate golden ground halo ring (keeps Taiwan's island silhouette visible)
+      const homeHaloGeo = new THREE.RingGeometry(0.026, 0.036, 28)
       const homeHaloMat = new THREE.MeshBasicMaterial({
         color: '#f2b84b',
         transparent: true,
-        opacity: 0.62,
+        opacity: 0.48,
         side: THREE.DoubleSide,
         depthWrite: false,
       })
@@ -558,20 +558,12 @@ export function Globe3D({
       homeHalo.position.y = 0.002
       homeWrapper.add(homeHalo)
 
-      // Cozy cream stone foundation / lawn pad
-      const baseMesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.038, 0.043, 0.008, 18),
-        new THREE.MeshStandardMaterial({ color: '#c4d8b5', roughness: 0.85 })
-      )
-      baseMesh.position.y = 0.004
-      homeWrapper.add(baseMesh)
-
-      // Warm cream plaster cottage walls
+      // Warm cream plaster cottage walls (petite diorama scale)
       const wallMesh = new THREE.Mesh(
         new THREE.BoxGeometry(0.052, 0.038, 0.046),
         new THREE.MeshStandardMaterial({ color: '#fff9ef', roughness: 0.55, metalness: 0.02 })
       )
-      wallMesh.position.y = 0.027
+      wallMesh.position.y = 0.021
       homeWrapper.add(wallMesh)
 
       // Pitched warm terracotta roof
@@ -580,7 +572,7 @@ export function Globe3D({
         new THREE.MeshStandardMaterial({ color: '#d96b52', roughness: 0.42, metalness: 0.04 })
       )
       roofMesh.rotation.y = Math.PI / 4
-      roofMesh.position.y = 0.063
+      roofMesh.position.y = 0.057
       homeWrapper.add(roofMesh)
 
       // Tiny terracotta chimney
@@ -588,7 +580,7 @@ export function Globe3D({
         new THREE.BoxGeometry(0.011, 0.024, 0.011),
         new THREE.MeshStandardMaterial({ color: '#bf6b56', roughness: 0.6 })
       )
-      chimneyMesh.position.set(0.015, 0.072, -0.006)
+      chimneyMesh.position.set(0.015, 0.066, -0.006)
       homeWrapper.add(chimneyMesh)
 
       // Soft rising smoke puffs from chimney
@@ -601,7 +593,7 @@ export function Globe3D({
           depthWrite: false,
         })
         const puff = new THREE.Mesh(puffGeo, puffMat)
-        puff.position.set(0.015, 0.092 + i * 0.022, -0.006)
+        puff.position.set(0.015, 0.088 + i * 0.022, -0.006)
         homeWrapper.add(puff)
         refs.smokePuffs.push(puff)
       }
@@ -611,7 +603,7 @@ export function Globe3D({
         new THREE.BoxGeometry(0.013, 0.021, 0.004),
         new THREE.MeshStandardMaterial({ color: '#8f5d3f', roughness: 0.7 })
       )
-      doorMesh.position.set(-0.008, 0.019, 0.0235)
+      doorMesh.position.set(-0.008, 0.013, 0.0235)
       homeWrapper.add(doorMesh)
 
       // Warm glowing home windows (front & side)
@@ -622,26 +614,27 @@ export function Globe3D({
         roughness: 0.2,
       })
       const frontWindow = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 0.004), windowMat)
-      frontWindow.position.set(0.011, 0.027, 0.0235)
+      frontWindow.position.set(0.011, 0.021, 0.0235)
       homeWrapper.add(frontWindow)
 
       const sideWindow = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.013, 0.013), windowMat)
-      sideWindow.position.set(0.0265, 0.027, 0)
+      sideWindow.position.set(0.0265, 0.021, 0)
       homeWrapper.add(sideWindow)
 
       const backWindow = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.012, 0.004), windowMat)
-      backWindow.position.set(0, 0.027, -0.0235)
+      backWindow.position.set(0, 0.021, -0.0235)
       homeWrapper.add(backWindow)
 
-      // Generous raycast hit target for Taiwan Home
-      const homeHit = new THREE.Mesh(hitGeo, hitMat)
-      homeHit.position.y = 0.045
+      // Generous raycast hit target so the petite house stays effortless to click
+      const homeHit = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), hitMat)
+      homeHit.position.y = 0.04
       homeHit.userData = { isHome: true, country: twCountry }
       homeWrapper.add(homeHit)
       refs.hitTargets.push(homeHit)
 
+      homeWrapper.scale.setScalar(0.46)
       refs.pinGroup.add(homeWrapper)
-      refs.pinVisuals.set('__HOME__', { group: homeWrapper, halo: homeHalo, baseScale: 1.08 })
+      refs.pinVisuals.set('__HOME__', { group: homeWrapper, halo: homeHalo, baseScale: 0.46 })
     }
 
     for (const country of countries) {
