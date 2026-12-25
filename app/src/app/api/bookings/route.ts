@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { getNotificationEmail } from '@/lib/auth'
 import { Resend } from 'resend'
 
 function getResend() {
   return new Resend(process.env.RESEND_API_KEY)
 }
-const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'your-email@example.com'
 
 // POST /api/bookings — visitor submits booking
 export async function POST(req: NextRequest) {
@@ -59,7 +59,7 @@ export async function POST(req: NextRequest) {
     // 2. 寄給你的後台通知信
     await resend.emails.send({
       from: 'murmur-eeoo.studio <onboarding@resend.dev>',
-      to: [ADMIN_EMAIL],
+      to: [getNotificationEmail()],
       subject: `[新預訂申請] 來自 ${name}`,
       html: `<p><strong>姓名:</strong> ${name}</p><p><strong>Email:</strong> ${email}</p><p><strong>原因:</strong> ${reason}</p>`
     })

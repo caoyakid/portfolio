@@ -3,6 +3,26 @@ import GoogleProvider from 'next-auth/providers/google'
 import { PrismaAdapter } from '@auth/prisma-adapter'
 import { prisma } from './prisma'
 
+export function getAdminEmails(): string[] {
+  return (process.env.ADMIN_EMAIL || '')
+    .split(',')
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean)
+}
+
+export function isAdminEmail(email?: string | null): boolean {
+  if (!email) return false
+  return getAdminEmails().includes(email.trim().toLowerCase())
+}
+
+export function getNotificationEmail(): string {
+  return (
+    process.env.NOTIFICATION_EMAIL?.trim() ||
+    getAdminEmails()[0] ||
+    'your-email@example.com'
+  )
+}
+
 export const authOptions: NextAuthOptions = {
   adapter: PrismaAdapter(prisma) as any,
   session: {
@@ -19,8 +39,7 @@ export const authOptions: NextAuthOptions = {
   callbacks: {
     async session({ session, user }) {
       if (session.user) {
-        const adminEmail = process.env.ADMIN_EMAIL
-        ;(session.user as any).isAdmin = session.user.email === adminEmail
+        ;(session.user as any).isAdmin = isAdminEmail(session.user.email)
         ;(session.user as any).id = user.id
       }
       return session

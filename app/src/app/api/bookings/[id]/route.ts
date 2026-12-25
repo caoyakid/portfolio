@@ -1,13 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { authOptions, getNotificationEmail } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { Resend } from 'resend'
 
 function getResend() {
   return new Resend(process.env.RESEND_API_KEY)
 }
-const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'your-email@example.com'
 
 // PATCH /api/bookings/[id] — admin updates booking status
 export async function PATCH(
@@ -50,7 +49,7 @@ export async function PATCH(
       await getResend().emails.send({
         from: 'murmur-eeoo.studio <onboarding@resend.dev>', // 請替換成你驗證過的網域
         to: [booking.email],
-        cc: [ADMIN_EMAIL],
+        cc: [getNotificationEmail()],
         subject: `【murmur-eeoo.studio】攝影預訂已確認 - ${dateStr}`,
         html: `
           <h2>攝影預訂確認 / Booking Confirmed</h2>
