@@ -6,10 +6,17 @@ const NEW_MEDIA_ITEMS = [
   // New 2026 movies
   { type: 'movie', year: 2026, title: '飢餓遊戲：黎明收割', creator: null },
   { type: 'movie', year: 2026, title: '同事以上戀人未滿', creator: null },
+  { type: 'movie', year: 2026, title: '一夜限定 (One Night Only)', creator: null },
+  { type: 'movie', year: 2026, title: '綿羊偵探團 (The Sheep Detectives)', creator: null },
+  { type: 'movie', year: 2026, title: '曼達洛人與古古 (The Mandalorian & Grogu)', creator: null },
+  { type: 'movie', year: 2026, title: '玩命再劫 (Baby Driver)', creator: null },
+  { type: 'movie', year: 2026, title: '紳士追殺令 (The Gentlemen)', creator: null },
+  { type: 'movie', year: 2026, title: '沙丘3', creator: null },
 
   // New 2026 series
   { type: 'series', year: 2026, title: '亞森羅蘋S4', creator: null },
   { type: 'series', year: 2026, title: '黃泉使者', creator: '動漫' },
+  { type: 'series', year: 2026, title: '青之蘆葦', creator: '動漫' },
 
   // Synced from existing "動漫" post (counted under series)
   { type: 'series', year: 2025, title: '我獨自升級', creator: '動漫' },
